@@ -1,45 +1,544 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-pt">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pokémon Emerald — Web</title>
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #111827;
-      color: #f9fafb;
-      font-family: system-ui, sans-serif;
-    }
-    .frame {
-      width: min(92vw, 720px);
-      aspect-ratio: 3 / 2;
-      background: #000;
-      border: 4px solid #10b981;
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    #game {
-      width: 100%;
-      height: 100%;
-    }
-  </style>
-</head>
-<body>
-  <div class="frame">
-    <div id="game"></div>
-  </div>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pokémon Emerald - Kubo Touch</title>
 
-  <script>
-    EJS_player = "#game";
-    EJS_core = "mgba";
-    EJS_gameName = "Pokemon Emerald";
-    EJS_gameUrl = "./pokemon-emerald.gba";
-    EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
-  </script>
-  <script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            background-color: #121212;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            padding: 15px;
+            background: #1e1e1e;
+            z-index: 5;
+        }
+
+        .badge {
+            background: #333333;
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            border: 1px solid #555;
+        }
+
+        #game-card {
+            width: 100%;
+            max-width: 440px;
+            margin: 80px 20px 20px 20px;
+            background: #1e1e1e;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            perspective: 1000px;
+        }
+
+        /* Cartucho 3D */
+        .cartridge-wrapper {
+            width: 100%;
+            padding: 30px 10px 20px 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+            cursor: pointer;
+        }
+
+        /* Corpo do cartucho Game Boy Advance (Verde Esmeralda Translúcido) */
+        .gba-cart-body {
+            width: 286px;
+            height: 184px;
+            position: relative;
+            background: linear-gradient(180deg, #16985e 0%, #0b5d38 60%, #073d24 100%);
+            border-radius: 12px 12px 6px 6px;
+            box-shadow:
+                inset 0 2px 3px rgba(255,255,255,0.28),
+                inset 0 -5px 8px rgba(0,0,0,0.55),
+                inset 4px 0 6px rgba(255,255,255,0.12),
+                inset -4px 0 6px rgba(0,0,0,0.45),
+                0 15px 25px rgba(0,0,0,0.75);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0 12px 0;
+            transform: translateZ(20px);
+        }
+
+        /* Abas laterais superiores do cartucho GBA */
+        .gba-cart-body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -6px;
+            right: -6px;
+            height: 22px;
+            background: linear-gradient(180deg, #19a667 0%, #0d683f 100%);
+            border-radius: 6px 6px 3px 3px;
+            z-index: -1;
+            box-shadow:
+                inset 0 2px 2px rgba(255,255,255,0.25),
+                0 3px 6px rgba(0,0,0,0.5);
+        }
+
+        /* Faixa superior com logotipo */
+        .gba-top-band {
+            width: 100%;
+            height: 30px;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gba-logo-oval {
+            width: 100%;
+            height: 24px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(255,255,255,0.06) 100%);
+            border-radius: 12px;
+            box-shadow:
+                inset 0 2px 3px rgba(0,0,0,0.55),
+                0 1px 0 rgba(255,255,255,0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gba-logo-text {
+            font-size: 10px;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: 0.6px;
+            color: rgba(215, 255, 232, 0.72);
+            text-shadow:
+                0 1px 0 rgba(255,255,255,0.2),
+                0 -1px 0 rgba(0,0,0,0.55);
+            white-space: nowrap;
+        }
+
+        /* Rebaixo da etiqueta */
+        .gba-label-recess {
+            width: 236px;
+            height: 112px;
+            margin-top: 8px;
+            padding: 3px;
+            background: rgba(5, 35, 20, 0.75);
+            border-radius: 6px;
+            box-shadow:
+                inset 0 2px 4px rgba(0,0,0,0.7),
+                0 1px 1px rgba(255,255,255,0.16);
+            display: flex;
+        }
+
+        .gba-label-sticker {
+            width: 100%;
+            height: 100%;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            background: #0b5d38;
+            border: 1px solid #042415;
+        }
+
+        /* Capa centralizada */
+        .gba-sticker-art {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-color: #0b5d38;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gba-sticker-art img {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            object-fit: cover;
+            object-position: center;
+            filter: contrast(1.05) saturate(1.08);
+            backface-visibility: hidden;
+            display: block;
+        }
+
+        /* Reflexo na etiqueta */
+        .gba-label-sticker::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 65%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255,255,255,0.28),
+                transparent
+            );
+            transform: skewX(-25deg);
+            transition: left 0.6s ease;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .gba-cart-body:hover .gba-label-sticker::after {
+            left: 160%;
+        }
+
+        /* Triângulo inferior */
+        .gba-bottom-triangle {
+            margin-top: 6px;
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 9px solid rgba(0,0,0,0.45);
+            filter: drop-shadow(0 1px 0 rgba(255,255,255,0.12));
+        }
+
+        /* Informações */
+        .content {
+            padding: 20px;
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            font-size: 22px;
+            color: #e5e5e5;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .meta-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #aaa;
+        }
+
+        .description {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #ddd;
+            margin-bottom: 15px;
+        }
+
+        .details {
+            font-size: 13px;
+            color: #bbb;
+            margin-bottom: 20px;
+        }
+
+        .details ul {
+            padding-left: 20px;
+            margin: 0;
+        }
+
+        /* Botão jogar */
+        .btn-play {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background: #2b2b2b;
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+            text-align: center;
+            outline: none;
+            position: relative;
+            z-index: 10;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn-play:hover {
+            background: #3b3b3b;
+            transform: translateY(-2px);
+        }
+
+        .btn-play:active {
+            background: #1f1f1f;
+            transform: translateY(0);
+        }
+
+        /* Emulador */
+        #game-container {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            z-index: 99999;
+            background: #000;
+            overflow: hidden;
+        }
+
+        #game {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            overflow: hidden;
+        }
+
+        /* Tela ampliada no celular vertical (proporção GBA 3:2) */
+        @media screen and (max-width: 768px) {
+            #game-container {
+                width: 100vw;
+                height: 100vh;
+                height: 100dvh;
+                background: #000;
+                overflow: hidden;
+            }
+
+            #game {
+                width: 100vw !important;
+                height: 100dvh !important;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+            }
+
+            #game canvas {
+                width: 100vw !important;
+                height: auto !important;
+                max-width: 100vw !important;
+                max-height: 90dvh !important;
+                aspect-ratio: 3 / 2;
+                object-fit: contain;
+                display: block;
+            }
+        }
+
+        /* Celular horizontal */
+        @media screen and (max-width: 768px) and (orientation: landscape) {
+            #game-container {
+                width: 100vw;
+                height: 100dvh;
+            }
+
+            #game {
+                width: 100vw !important;
+                height: 100dvh !important;
+            }
+
+            #game canvas {
+                width: auto !important;
+                height: 100dvh !important;
+                max-width: 100vw !important;
+                max-height: 100dvh !important;
+                aspect-ratio: 3 / 2;
+                object-fit: contain;
+            }
+        }
+
+        /* Telas menores */
+        @media (max-width: 400px) {
+            .gba-cart-body {
+                transform: scale(0.9) translateZ(20px);
+            }
+
+            #game-card {
+                margin-left: 10px;
+                margin-right: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header id="header-bar">
+        <span class="badge">KUBO TOUCH</span>
+    </header>
+
+    <div id="game-card">
+
+        <!-- Cartucho Game Boy Advance -->
+        <div class="cartridge-wrapper" id="cartridge3d">
+
+            <div class="gba-cart-body">
+
+                <!-- Logotipo -->
+                <div class="gba-top-band">
+                    <div class="gba-logo-oval">
+                        <span class="gba-logo-text">
+                            GAME BOY ADVANCE
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Etiqueta do cartucho -->
+                <div class="gba-label-recess">
+                    <div class="gba-label-sticker">
+                        <div class="gba-sticker-art">
+                            <img
+                                id="cover-img"
+                                alt="Capa Pokémon Emerald"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detalhe inferior -->
+                <div class="gba-bottom-triangle"></div>
+
+            </div>
+        </div>
+
+        <!-- Informações do jogo -->
+        <div class="content">
+
+            <h1>Pokémon Emerald</h1>
+
+            <div class="meta-info">
+                <span>🎮 1-4 Jogadores</span>
+                <span>📅 2004</span>
+                <span>🕹️ Nintendo (GBA)</span>
+            </div>
+
+            <p class="description">
+                Explora a região de Hoenn, enfrenta a Equipa Aqua e a Equipa Magma, captura o lendário Rayquaza e testa as tuas habilidades na Battle Frontier nesta edição definitiva para Game Boy Advance.
+            </p>
+
+            <div class="details">
+                <ul>
+                    <li><strong>🕹️ Género:</strong> RPG / Aventura</li>
+                </ul>
+            </div>
+
+            <button id="play-btn" class="btn-play">
+                JOGAR AGORA
+            </button>
+
+        </div>
+    </div>
+
+    <!-- Tela do jogo -->
+    <div id="game-container">
+        <div id="game"></div>
+    </div>
+
+    <script>
+        /* Capa do jogo */
+        const COVER_FILE = 'pokemonemerald.jpg';
+        document.getElementById('cover-img').src = './' + encodeURI(COVER_FILE);
+
+        /* Efeito 3D do cartucho */
+        const card = document.getElementById('game-card');
+        const cartridge = document.getElementById('cartridge3d');
+
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+
+            const x = e.clientX - rect.left - rect.width / 2;
+            const y = e.clientY - rect.top - rect.height / 2;
+
+            const rotateX = (-y / 14).toFixed(2);
+            const rotateY = (x / 14).toFixed(2);
+
+            cartridge.style.transform =
+                `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.03)`;
+        });
+
+        card.addEventListener('mouseleave', () => {
+            cartridge.style.transform =
+                `rotateX(0deg) rotateY(0deg) scale(1)`;
+
+            cartridge.style.transition = 'transform 0.5s ease';
+        });
+
+        card.addEventListener('mouseenter', () => {
+            cartridge.style.transition = 'none';
+        });
+
+        /* Configuração dos ficheiros do repositório */
+        const ROM_FILE = 'pokemon-emerald.gba';
+
+        const CDN_BASES = [
+            'https://cdn.emulatorjs.org/stable/data/',
+            'https://cdn.emulatorjs.org/latest/data/'
+        ];
+
+        function launchEmulator(coreName = 'mgba', cdnIndex = 0) {
+            document.getElementById('header-bar').style.display = 'none';
+            document.getElementById('game-card').style.display = 'none';
+
+            const container = document.getElementById('game-container');
+            const gameDiv = document.getElementById('game');
+            container.style.display = 'block';
+            gameDiv.innerHTML = '';
+
+            // Limpa variáveis antigas e loader anterior
+            const oldLoader = document.getElementById('ejs-loader-script');
+            if (oldLoader) oldLoader.remove();
+
+            Object.keys(window).forEach((key) => {
+                if (key.startsWith('EJS_')) {
+                    delete window[key];
+                }
+            });
+
+            window.EJS_player = '#game';
+            window.EJS_core = coreName;
+            window.EJS_gameName = 'Pokémon Emerald';
+            window.EJS_color = '#10b981';
+            window.EJS_startOnLoaded = true;
+            window.EJS_pathtodata = CDN_BASES[cdnIndex] || CDN_BASES[0];
+            window.EJS_gameUrl = encodeURI(ROM_FILE);
+
+            const script = document.createElement('script');
+            script.id = 'ejs-loader-script';
+            script.src = window.EJS_pathtodata + 'loader.js';
+            script.async = true;
+
+            script.onerror = () => {
+                if (cdnIndex + 1 < CDN_BASES.length) {
+                    launchEmulator(coreName, cdnIndex + 1);
+                }
+            };
+
+            document.body.appendChild(script);
+        }
+
+        document.getElementById('play-btn').addEventListener('click', function() {
+            launchEmulator('mgba', 0);
+        });
+    </script>
+
 </body>
 </html>
